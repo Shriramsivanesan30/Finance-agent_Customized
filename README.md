@@ -1,613 +1,325 @@
 # 🏦 ADK Finance Assistance Agent
 
-A beginner-friendly guide to building an AI-powered Finance Assistant using Google's Agent Development Kit (ADK).
+Build an AI finance assistant with Google's Agent Development Kit (ADK), one step at a time.
 
-## 📚 Table of Contents
-- [Introduction](#introduction)
-- [What You'll Learn](#what-youll-learn)
-- [Prerequisites](#prerequisites)
-- [Setup](#setup)
-- [Step-by-Step Tutorial](#step-by-step-tutorial)
-  - [Step 1: Basic Finance Assistant (No Tools)](#step-1-basic-finance-assistant-no-tools)
-  - [Step 2: Adding Custom Tools](#step-2-adding-custom-tools)
-  - [Step 3: Multi-Agent Setup](#step-3-multi-agent-setup)
-- [Project Structure](#project-structure)
-- [Running the Application](#running-the-application)
-- [Key Concepts](#key-concepts)
+![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
+![ADK](https://img.shields.io/badge/Google-ADK-4285F4?logo=google&logoColor=white)
+![Gemini](https://img.shields.io/badge/Model-Gemini%203.5%20Flash-8E75B2)
+
+📚 [Big Picture](#-big-picture) · [Roadmap](#️-roadmap) · [Setup](#-setup) · [Step 1](#step-1--basic-agent) · [Step 2](#step-2--add-a-tool) · [Step 3](#step-3--multi-agent) · [Step 4](#step-4--pin-protected-balance) · [Troubleshooting](#-troubleshooting)
 
 ---
 
-## 🎯 Introduction
+## 🌍 Big Picture
 
-This project demonstrates how to build an intelligent Finance Assistant Agent using Google's Agent Development Kit (ADK). The agent can answer finance-related questions, analyze personal finance details, and provide investment planning advice by searching for real-time information.
+```mermaid
+flowchart LR
+    U([👤 User]) <--> W[💻 ADK Web]
+    W <--> M{{🤖 Finance Assistant}}
+    M <--> T[🔧 get_balance]
+    T <--> D[(📒 Sample customers)]
+    M <--> I{{📈 Investment Agent}}
+    I <--> G[🔎 Google Search]
+```
 
-### What Makes This Project Special?
+## 🗺️ Roadmap
 
-- **Progressive Learning**: Starts simple and gradually adds complexity
-- **Real-World Application**: Solves actual finance planning problems
-- **Multi-Agent Architecture**: Demonstrates how agents can work together
-- **Live Data Integration**: Uses Google Search to fetch current interest rates and market data
+```mermaid
+flowchart LR
+    A[1️⃣ Basic agent] --> B[2️⃣ Custom tool] --> C[3️⃣ Two agents] --> D[4️⃣ PIN check]
+```
 
----
-
-## 📖 What You'll Learn
-
-By following this tutorial, you'll learn how to:
-
-1. Create a basic LLM agent that answers questions
-2. Add custom tools to enhance agent capabilities
-3. Build a multi-agent system where agents collaborate
-4. Integrate Google Search for real-time information
-5. Structure an ADK project properly
-
----
-
-## ✅ Prerequisites
-
-Before starting, make sure you have:
-
-- **Python 3.8+** installed on your system
-- **Google API Key** for accessing Gemini models ([Get it here](https://aistudio.google.com/app/apikey))
-- Basic understanding of Python
-- Terminal/Command Prompt knowledge
+| Step | You add | The agent can |
+|:---:|---|---|
+| 1 | `LlmAgent` | Answer general finance questions |
+| 2 | A Python function | Read salary and expenses |
+| 3 | A second agent | Search for live information |
+| 4 | PIN verification | Show a balance only with the right PIN |
 
 ---
 
 ## 🚀 Setup
 
-### 1. Create Python Virtual Environment
+You need **Python 3.10+** and a [Google API key](https://aistudio.google.com/app/apikey).
 
-#### For Mac OS / Linux:
-```bash
-# Navigate to your project folder
-cd /path/to/your/project
-
-# Create virtual environment
-python3 -m venv .venv
-
-# Activate virtual environment
-source .venv/bin/activate
+```mermaid
+flowchart LR
+    A[Create .venv] --> B[Activate] --> C[Install] --> D[Add API key] --> E[adk web]
 ```
 
-#### For Windows:
-```bash
-# Navigate to your project folder
-cd C:\path\to\your\project
-
-# Create virtual environment
+**Windows (PowerShell)**
+```powershell
 python -m venv .venv
-
-# Activate virtual environment
-.venv\Scripts\activate.bat
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
 ```
 
-### 2. Install Dependencies
+**Mac / Linux**
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
 
-Create a `requirements.txt` file with the following content:
-
+**requirements.txt**
 ```txt
 google-adk
 python-dotenv
 ```
 
-Install the dependencies:
-
-```bash
-pip3 install -r requirements.txt
-```
-
-### 3. Set Up API Key
-
-Create a `.env` file in your project root:
-
+**.env** (never commit this file)
 ```bash
 GOOGLE_API_KEY=your_api_key_here
 ```
 
-> **Important**: Replace `your_api_key_here` with your actual Google API key.
+## 📂 Project Structure
 
----
-
-## 📝 Step-by-Step Tutorial
-
-We'll build this project in three progressive steps, each adding new capabilities to our finance assistant.
-
----
-
-### Step 1: Basic Finance Assistant (No Tools)
-
-In this first step, we'll create a simple finance assistant that can answer generic finance questions without any external tools.
-
-#### 📁 Create the Project Structure
-
-```
+```text
 ADK_Finance_Assistance_Agent/
 ├── finance_assistant_agent/
-│   ├── __init__.py
-│   └── agent.py
-└── requirements.txt
+│   ├── __init__.py        # from . import agent
+│   └── agent.py           # main agent
+├── investment_plan_agent/
+│   ├── __init__.py        # from . import agent
+│   └── agent.py           # search agent
+├── requirements.txt
+├── .env
+└── README.md
 ```
-
-#### 💻 Code Implementation
-
-**File: `finance_assistant_agent/__init__.py`**
-
-```python
-from . import agent
-```
-
-**File: `finance_assistant_agent/agent.py`**
-
-```python
-from google.adk.agents import LlmAgent
-
-finance_assistance_agent = LlmAgent(
-    name="finance_assistance_agent",
-    model="gemini-2.5-flash",
-    description="A simple finance assistant that helps with user's finance goals.",
-    instruction="""You are a friendly finance assistant. 
-        You can help answer user's generic questions on finance and help plan
-        their finance goals. Be more friendly and positive.
-    """,
-    tools=[]  # No tools yet!
-)
-
-root_agent = finance_assistance_agent
-```
-
-#### 🔍 Understanding the Code
-
-Let's break down what each part does:
-
-1. **`LlmAgent`**: This is the core class from Google ADK that creates an AI agent powered by a Large Language Model.
-
-2. **`name`**: A unique identifier for your agent. This helps when you have multiple agents.
-
-3. **`model`**: Specifies which Gemini model to use. We're using `gemini-2.5-flash` which is fast and efficient.
-
-4. **`description`**: A brief explanation of what this agent does. This is useful when other agents need to call this agent.
-
-5. **`instruction`**: Detailed instructions that guide the agent's behavior. Think of this as the agent's "personality" and "job description."
-
-6. **`tools=[]`**: An empty list because we haven't added any tools yet.
-
-7. **`root_agent`**: ADK looks for this variable to know which agent to run first.
-
-#### 🧪 Testing Step 1
-
-Run the agent using ADK's web interface:
-
-```bash
-adk web
-```
-
-Open your browser and navigate to the provided URL (usually `http://localhost:8000`).
-
-**Example Interaction:**
-
-**User:** "Explain Recurring Deposit"
-
-**Agent Response:** 
-> "A Recurring Deposit (RD) is a type of term deposit offered by banks and financial institutions. It allows you to deposit a fixed amount of money regularly (monthly, quarterly, etc.) for a predetermined period. At the end of the tenure, you receive the maturity amount which includes your principal deposits plus the interest earned.
->
-> Key Features:
-> - Fixed monthly installments
-> - Higher interest rates than savings accounts
-> - Flexible tenure options (6 months to 10 years)
-> - Good for building savings discipline
-> - Premature withdrawal options available with penalties"
-
-✅ **Step 1 Complete!** Your agent can now answer general finance questions using its built-in knowledge.
 
 ---
 
-### Step 2: Adding Custom Tools
+## Step 1 · Basic Agent
 
-Now let's enhance our agent by adding a custom tool that provides the user's personal finance details. This allows the agent to give personalized advice.
+```mermaid
+flowchart LR
+    U([👤 Question]) --> A{{🤖 Agent}} --> R([💬 Answer])
+```
 
-#### 💻 Updated Code
+`finance_assistant_agent/agent.py`
+```python
+from google.adk.agents import LlmAgent
 
-**File: `finance_assistant_agent/agent.py`**
+root_agent = LlmAgent(
+    name="finance_assistance_agent",
+    model="gemini-3.5-flash",
+    description="A simple finance assistant.",
+    instruction="You are a friendly finance assistant.",
+)
+```
+
+| Part | Meaning |
+|---|---|
+| `name` | Unique name of the agent |
+| `model` | Gemini model that does the thinking |
+| `description` | What it does (other agents read this) |
+| `instruction` | How it should behave |
+| `root_agent` | The agent ADK starts with |
+
+💬 Try: *"Explain Recurring Deposit"*
+
+---
+
+## Step 2 · Add a Tool
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant A as Agent
+    participant T as Tool
+    U->>A: How can I save ₹15,000 a month?
+    A->>T: get_user_personal_finance_details()
+    T-->>A: salary, expenses, savings
+    A-->>U: Personalised suggestions
+```
 
 ```python
 from google.adk.agents import LlmAgent
-from typing import Dict
 
-def get_user_personal_finance_details() -> Dict:
-    """
-    Gets users personal finance details like salary, expense and savings capacity.
-    """
+def get_user_personal_finance_details() -> dict:
+    """Gets the user's salary, expenses and savings."""
     return {
         "salary": 50000,
-        "expense": {
-            "EMI_Expense": 25000,
-            "Essentials": 5000,
-            "Entertainment": 5000,
-            "Shopping and Travel": 5000
-        },
-        "savings": 10000
+        "expense": {"EMI": 25000, "Essentials": 5000,
+                    "Entertainment": 5000, "Shopping and Travel": 5000},
+        "savings": 10000,
     }
 
-finance_assistance_agent = LlmAgent(
+root_agent = LlmAgent(
     name="finance_assistance_agent",
-    model="gemini-2.5-flash",
-    description="A simple finance assistant that helps with user's finance goals.",
-    instruction="""You are a friendly finance assistant. 
-        You can help answer user's generic questions on finance and help plan
-        their finance goals. Be more friendly and positive.
-
-        You have a tool called get_user_personal_finance_details which will 
-        give you the user's current finance details.
-    """,
-    tools=[get_user_personal_finance_details]  # Tool added!
+    model="gemini-3.5-flash",
+    instruction="You are a friendly finance assistant. "
+                "Use your tool for the user's finance details.",
+    tools=[get_user_personal_finance_details],
 )
-
-root_agent = finance_assistance_agent
 ```
 
-#### 🔍 Understanding the Custom Tool
+> 💡 The **docstring** tells the agent when to use the tool.
 
-1. **Function Definition**: We create a Python function `get_user_personal_finance_details()` that returns a dictionary with the user's financial information.
+**Sample money split (₹50,000 salary)**
 
-2. **Type Hints**: `-> Dict` indicates this function returns a dictionary. This helps ADK understand the tool better.
-
-3. **Docstring**: The triple-quoted string under the function name is crucial! ADK uses this to understand when and how to use the tool.
-
-4. **Return Value**: We return a structured dictionary with:
-   - `salary`: Monthly income (₹50,000)
-   - `expense`: Breakdown of different expense categories
-   - `savings`: Current monthly savings (₹10,000)
-
-5. **Tools List**: We pass the function to the `tools` parameter. ADK automatically converts it into a tool the agent can use.
-
-#### 🧪 Testing Step 2
-
-Restart the ADK web interface:
-
-```bash
-adk web
+```mermaid
+pie showData
+    title Monthly salary
+    "EMI" : 25000
+    "Essentials" : 5000
+    "Entertainment" : 5000
+    "Shopping and Travel" : 5000
+    "Savings" : 10000
 ```
-
-**Example Interaction:**
-
-**User:** "Can you analyse my financial details and suggest how to save 15000 per month"
-
-**Agent Response:**
-> "Let me check your current financial situation...
->
-> Based on your details:
-> - **Monthly Salary**: ₹50,000
-> - **Current Expenses**: ₹40,000
->   - EMI: ₹25,000
->   - Essentials: ₹5,000
->   - Entertainment: ₹5,000
->   - Shopping & Travel: ₹5,000
-> - **Current Savings**: ₹10,000
->
-> To save ₹15,000 per month (an additional ₹5,000), here are my suggestions:
->
-> 1. **Reduce Entertainment Spending**: Cut down from ₹5,000 to ₹3,000 (Save ₹2,000)
-> 2. **Optimize Shopping & Travel**: Reduce from ₹5,000 to ₹3,000 (Save ₹2,000)
-> 3. **Find Additional Income**: Consider a side hustle for extra ₹1,000
->
-> This way, you can achieve your goal of saving ₹15,000 monthly while maintaining essential expenses!"
-
-✅ **Step 2 Complete!** Your agent can now access user data and provide personalized financial advice.
 
 ---
 
-### Step 3: Multi-Agent Setup
+## Step 3 · Multi-Agent
 
-In this final step, we'll add a second agent that can search the internet for real-time information like current FD interest rates. The two agents will work together to provide comprehensive financial planning.
-
-#### 📁 Updated Project Structure
-
-```
-ADK_Finance_Assistance_Agent/
-├── finance_assistant_agent/
-│   ├── __init__.py
-│   └── agent.py
-├── investment_plan_agent/
-│   ├── __Init__.py
-│   └── agent.py
-└── requirements.txt
+```mermaid
+flowchart TD
+    U([👤 User]) --> M{{🤖 Main Agent}}
+    M -->|personal data| T[🔧 Finance details tool]
+    M -->|live data| I{{📈 Investment Agent}}
+    I --> G[🔎 google_search]
 ```
 
-#### 💻 Code Implementation
-
-**File: `investment_plan_agent/__Init__.py`**
-
-```python
-from . import agent
-```
-
-**File: `investment_plan_agent/agent.py`**
-
+`investment_plan_agent/agent.py`
 ```python
 from google.adk.agents import LlmAgent
 from google.adk.tools import google_search
 
 investment_plan_agent = LlmAgent(
     name="investment_plan_agent",
-    model="gemini-2.5-flash",
-    description=" An investment plan assistant who can use Google Search to find latest information " \
-    "and assist users in creating a savings plan",
-    instruction="""You are a friendly finance assistant. 
-        You can help analyse user's monthly spending and find out ways to 
-        reduce spending and increase savings to achieve their goal.
-
-        ALWAYS use the google_search tool when asked about:
-        - Stock prices (e.g., "Tesla stock price", "TSLA latest price")
-        - Market data, financial news, or company information
-        - ANY question containing words like "latest", "current", "today", "now", "recent"
-
-        After searching, provide the factual data from the search results with specific numbers and sources.
-    """,
-    tools=[google_search]
+    model="gemini-3.5-flash",
+    description="Finds latest financial information using Google Search.",
+    instruction="Use google_search for latest rates, prices and news. "
+                "Mention your sources.",
+    tools=[google_search],
 )
 ```
 
-**File: `finance_assistant_agent/agent.py` (Updated)**
+In the main `agent.py`, add the second agent as a tool:
 
 ```python
-from google.adk.agents import LlmAgent
-from typing import Dict
 from google.adk.tools.agent_tool import AgentTool
 from investment_plan_agent.agent import investment_plan_agent
 
-def get_user_personal_finance_details() -> Dict:
-    """
-    Gets users personal finance details like salary, expense and savings capacity.
-    """
-    return {
-        "salary": 50000,
-        "expense": {
-            "EMI_Expense": 25000,
-            "Essentials": 5000,
-            "Entertainment": 5000,
-            "Shopping and Travel": 5000
-        },
-        "savings": 10000
-    }
+# inside LlmAgent(...)
+tools=[AgentTool(investment_plan_agent), get_user_personal_finance_details]
+```
 
-finance_assistance_agent = LlmAgent(
+💬 Try: *"Check SBI FD rates. If I invest ₹15,000 every month, can I reach ₹10 lakh in 3 years?"*
+
+**Rough answer, assuming 7% a year (check current rates):**
+
+| Monthly deposit | After 3 years | ₹10 lakh goal |
+|---:|---:|:---:|
+| ₹15,000 | about ₹6 lakh | ❌ |
+| ₹25,000 | about ₹10 lakh | ✅ |
+
+---
+
+## Step 4 · PIN-Protected Balance
+
+```mermaid
+flowchart TD
+    A([👤 What is my balance?]) --> B[🤖 Ask name and PIN]
+    B --> C{PIN correct?}
+    C -->|✅ Yes| D[💰 Show balance]
+    C -->|❌ No| E[🚫 Wrong name or PIN]
+```
+
+Replace the main `agent.py` with:
+
+```python
+from google.adk.agents import LlmAgent
+from google.adk.tools.agent_tool import AgentTool
+from investment_plan_agent.agent import investment_plan_agent
+
+# Sample data: name -> (PIN, balance)
+CUSTOMERS = {
+    "arun": ("1111", 84500),    "priya": ("2222", 152300),
+    "karthik": ("3333", 23750), "divya": ("4444", 310000),
+    "ali": ("5555", 67800),     "sneha": ("6666", 98200),
+    "vignesh": ("7777", 45600), "lakshmi": ("8888", 225400),
+    "rahul": ("9999", 12900),   "anitha": ("1010", 176000),
+}
+
+def get_balance(name: str, pin: str) -> dict:
+    """Returns a customer's balance if the name and PIN are correct."""
+    customer = CUSTOMERS.get(name.strip().lower())
+    if customer and customer[0] == pin.strip():
+        return {"balance": customer[1]}
+    return {"error": "Wrong name or PIN"}
+
+root_agent = LlmAgent(
     name="finance_assistance_agent",
-    model="gemini-2.5-flash",
-    description="A simple finance assistant that helps with user's finance goals.",
-    instruction="""You are a friendly finance assistant. 
-        You can help answer user's generic questions on finance and help plan
-        their finance goals. Be more friendly and positive.
-
-        You have two tools to use to complete your task.
-        1. get_user_personal_finance_details - This tool will give you the user's current finance details
-        2. investment_plan_agent - This tool can perform Google Search to get any 
-        latest information from websites and will be able to ask more details
-        from the user and plan their savings goal.
-
-        ALWAYS use the investment_plan_agent with google_search tool when asked about:
-        - Stock prices (e.g., "Tesla stock price", "TSLA latest price")
-        - Market data, financial news, or company information
-        - ANY question containing words like "latest", "current", "today", "now", "recent"    
+    model="gemini-3.5-flash",
+    description="A simple finance assistant.",
+    instruction="""You are a friendly finance assistant.
+    - For balance questions, ask for name and PIN, then use get_balance.
+    - Never guess a balance.
+    - For stock prices, news or latest information, use investment_plan_agent.
     """,
-    tools=[AgentTool(investment_plan_agent), get_user_personal_finance_details]
+    tools=[get_balance, AgentTool(investment_plan_agent)],
 )
-
-root_agent = finance_assistance_agent
 ```
 
-#### 🔍 Understanding Multi-Agent Architecture
+💬 Try: *"I'm Arun. What is my balance?"* then reply `1111`.
 
-Let's understand how the agents work together:
+> ⚠️ Demo only. A real app must handle login outside the chat.
 
-1. **Investment Plan Agent**:
-   - Specialized agent focused on investment planning
-   - Has access to `google_search` tool for real-time data
-   - Can search for current FD rates, stock prices, etc.
+---
 
-2. **AgentTool Wrapper**:
-   ```python
-   AgentTool(investment_plan_agent)
-   ```
-   This wraps another agent as a tool, allowing the main agent to delegate tasks to it.
-
-3. **Agent Collaboration**:
-   - Main agent (`finance_assistance_agent`) receives the user query
-   - It uses `get_user_personal_finance_details()` to get personal data
-   - It calls `investment_plan_agent` (via `AgentTool`) for market research
-   - Investment agent uses `google_search` to find current FD rates
-   - Results flow back to the main agent
-   - Main agent combines all information and responds to the user
-
-4. **Clear Instructions**:
-   Both agents have clear instructions about when to use their tools, preventing confusion and ensuring efficient task delegation.
-
-#### 🧪 Testing Step 3
-
-Restart ADK web interface:
+## 🎮 Run It
 
 ```bash
-adk web
+adk web                          # browser: http://localhost:8000
+adk run finance_assistant_agent  # terminal
 ```
 
-**Example Interaction:**
+## 🛠 Troubleshooting
 
-**User:** "Can you analyse my financial details and suggest how to save 15000 per month and also check the current FD interest rates for SBI and tell me if I invest this 15000 Rupees in FD every month can I achieve 1000000 in 3 years?"
-
-**Agent Response:**
-> "Let me analyze your situation comprehensively...
->
-> **Your Current Financial Situation:**
-> - Monthly Salary: ₹50,000
-> - Current Savings: ₹10,000
-> - Total Expenses: ₹40,000
->
-> **Expense Breakdown:**
-> - EMI: ₹25,000
-> - Essentials: ₹5,000
-> - Entertainment: ₹5,000
-> - Shopping & Travel: ₹5,000
->
-> **To Save ₹15,000 per month:**
-> 1. Reduce Entertainment: ₹5,000 → ₹3,000 (Save ₹2,000)
-> 2. Cut Shopping & Travel: ₹5,000 → ₹3,000 (Save ₹2,000)
-> 3. Optimize Essentials: ₹5,000 → ₹4,000 (Save ₹1,000)
->
-> **Current SBI FD Rates** (as per latest search):
-> - For 3-year tenure: Approximately 6.5% - 7.0% per annum
-> - Senior Citizens: 7.0% - 7.5% per annum
->
-> **Investment Calculation:**
-> If you invest ₹15,000 every month in an SBI FD at 7% annual interest:
-> - Monthly Investment: ₹15,000
-> - Duration: 36 months (3 years)
-> - Total Principal: ₹5,40,000
-> - Estimated Interest: ~₹60,000 - ₹70,000
-> - **Maturity Amount: ~₹6,00,000 - ₹6,10,000**
->
-> **Conclusion:**
-> Unfortunately, with ₹15,000 monthly investment in FD at current rates, you'll reach approximately ₹6 lakhs in 3 years, which is short of your ₹10 lakh goal.
->
-> **Alternative Suggestions:**
-> 1. Increase monthly investment to ₹25,000 if possible
-> 2. Consider higher-return options like mutual funds (market-linked)
-> 3. Extend the investment period to 5-6 years
-> 4. Combine FD with equity investments for better returns"
-
-✅ **Step 3 Complete!** You now have a multi-agent system that provides comprehensive financial planning with real-time market data!
-
----
-
-## 📂 Project Structure
-
-Your final project structure should look like this:
-
-```
-ADK_Finance_Assistance_Agent/
-│
-├── finance_assistant_agent/
-│   ├── __init__.py          # Module initializer
-│   └── agent.py              # Main finance assistant agent
-│
-├── investment_plan_agent/
-│   ├── __Init__.py           # Module initializer
-│   └── agent.py              # Investment planning agent with Google Search
-│
-├── requirements.txt          # Project dependencies
-├── .env                      # API keys (not in version control)
-└── README.md                 # This file
+```mermaid
+flowchart TD
+    P{Problem?} -->|503 UNAVAILABLE| A[Wait and retry, or use gemini-3.5-flash-lite]
+    P -->|Old behaviour| B[Save, restart adk web, New Session]
+    P -->|requirements error| C[Use pip install -r requirements.txt]
 ```
 
 ---
 
-## 🎮 Running the Application
+## 🧠 Key Concepts
 
-### Method 1: ADK Web Interface (Recommended for Beginners)
-
-```bash
-# Activate virtual environment (if not already activated)
-source .venv/bin/activate  # Mac/Linux
-# or
-.venv\Scripts\activate.bat  # Windows
-
-# Run ADK web interface
-adk web
+```mermaid
+mindmap
+  root((ADK))
+    LLM Agent
+      Understands and decides
+    Tools
+      Python functions
+      google_search
+      AgentTool
+    Multi-Agent
+      Each agent has one job
+    Instructions
+      Guide behaviour
+    root_agent
+      Entry point
 ```
 
-This will start a local web server (usually at `http://localhost:8000`) where you can interact with your agent through a chat interface.
+## 🌱 Next Steps
 
-### Method 2: Command Line
-
-```bash
-# Run in terminal mode
-adk run
-```
-
-This provides a command-line interface to interact with your agent.
-
----
-
-## 🎓 Key Concepts
-
-### 1. **LLM Agent**
-An AI agent powered by a Large Language Model (like Gemini) that can understand natural language, make decisions, and use tools to accomplish tasks.
-
-### 2. **Tools**
-Functions or capabilities that an agent can use to perform specific tasks:
-- **Custom Functions**: Python functions you write (like `get_user_personal_finance_details`)
-- **Built-in Tools**: Provided by ADK (like `google_search`)
-- **Agent Tools**: Other agents wrapped as tools for delegation
-
-### 3. **Multi-Agent System**
-Multiple specialized agents working together, each handling specific aspects of a larger task. Benefits include:
-- Better separation of concerns
-- Easier to maintain and debug
-- Ability to specialize agents for specific tasks
-- Scalable architecture
-
-### 4. **Instructions**
-Clear directions given to agents about their role, capabilities, and when to use specific tools. Good instructions lead to better agent performance.
-
-### 5. **Root Agent**
-The entry point of your application. ADK looks for the `root_agent` variable to know which agent to initialize first.
-
----
-
-## 🎯 What You've Learned
-
-Congratulations! You've successfully built a complete AI-powered finance assistant. Here's what you've accomplished:
-
-✅ Created a basic LLM agent  
-✅ Added custom tools for personalized responses  
-✅ Built a multi-agent system with specialized agents  
-✅ Integrated real-time data using Google Search  
-✅ Structured a professional ADK project  
-
----
-
-## 🚀 Next Steps
-
-Want to expand this project? Here are some ideas:
-
-1. **Add More Agents**: Create agents for tax planning, insurance advice, etc.
-2. **Database Integration**: Store user finance data in a database instead of hardcoded values
-3. **More Custom Tools**: Add tools for expense tracking, budget creation, etc.
-4. **Authentication**: Add user authentication to handle multiple users
-5. **Visualization**: Create charts and graphs for financial data
-6. **Notifications**: Set up alerts for savings goals and investment opportunities
-
----
+- [ ] Store data in a database
+- [ ] Add tax and insurance agents
+- [ ] Add expense tracking and charts
+- [ ] Add proper login
 
 ## 📚 Resources
 
-- [Google ADK Documentation](https://google.github.io/adk/)
+- [ADK Documentation](https://google.github.io/adk/)
 - [Gemini API Documentation](https://ai.google.dev/gemini-api/docs)
 - [Python Virtual Environments](https://docs.python.org/3/tutorial/venv.html)
+- [Video Tutorial](https://youtu.be/OA6y5JoEjGs)
 
 ---
 
-## 📺 Video Tutorial
-
-Watch the full video tutorial on YouTube: https://youtu.be/OA6y5JoEjGs
-
----
-
-## 💬 Support
-
-If you have questions or need help:
-- Comment on the YouTube video
-- Check the Google ADK documentation
-- Join the community discussions
-
----
-
-## 📄 License
-
-This project is created for educational purposes. Feel free to use and modify it for your learning.
-
----
-
-**Happy Coding! 🎉**
-
-Built with ❤️ using Google's Agent Development Kit (ADK)
-#   F i n a n c e - a g e n t _ C u s t o m i z e d  
+**Happy Coding! 🎉** For educational use.#   F i n a n c e - a g e n t _ C u s t o m i z e d  
  
