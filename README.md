@@ -340,6 +340,13 @@ mindmap
 - [Python Virtual Environments](https://docs.python.org/3/tutorial/venv.html)
 - [Video Tutorial](https://youtu.be/OA6y5JoEjGs)
 
+## 👨‍💻 Author & Credits
+
+Built & customized by **Shriram Sivanesan**
+
+- Portfolio: [shriram.dexoshouse.com](https://shriram.dexoshouse.com)
+- GitHub: [@Shriramsivanesan30](https://github.com/Shriramsivanesan30)
+
 ---
 
 **Happy Coding! 🎉** For educational use.
