@@ -4,9 +4,9 @@ Build an AI finance assistant with Google's Agent Development Kit (ADK), one ste
 
 ![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
 ![ADK](https://img.shields.io/badge/Google-ADK-4285F4?logo=google&logoColor=white)
-![Gemini](https://img.shields.io/badge/Model-Gemini%203.5%20Flash-8E75B2)
+![Gemini](https://img.shields.io/badge/Model-Gemini%20Flash-8E75B2)
 
-📚 [Big Picture](#-big-picture) · [Roadmap](#️-roadmap) · [Setup](#-setup) · [Step 1](#step-1--basic-agent) · [Step 2](#step-2--add-a-tool) · [Step 3](#step-3--multi-agent) · [Step 4](#step-4--pin-protected-balance) · [Troubleshooting](#-troubleshooting)
+📚 [Big Picture](#big-picture) · [Roadmap](#roadmap) · [Setup](#setup) · [Step 1](#step-1-basic-agent) · [Step 2](#step-2-add-a-tool) · [Step 3](#step-3-multi-agent) · [Step 4](#step-4-pin-protected-balance) · [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -75,15 +75,17 @@ GOOGLE_API_KEY=your_api_key_here
 ## 📂 Project Structure
 
 ```text
-ADK_Finance_Assistance_Agent/
+Finance-agent_Customized/
 ├── finance_assistant_agent/
 │   ├── __init__.py        # from . import agent
-│   └── agent.py           # main agent
+│   └── agent.py           # main agent (PIN-protected balance + sub-agent)
 ├── investment_plan_agent/
 │   ├── __init__.py        # from . import agent
-│   └── agent.py           # search agent
+│   └── agent.py           # search agent (Google Search)
+├── DOCUMENTATION.pdf
 ├── requirements.txt
-├── .env
+├── .gitignore
+├── .env                   # local only, not committed
 └── README.md
 ```
 
@@ -140,8 +142,12 @@ def get_user_personal_finance_details() -> dict:
     """Gets the user's salary, expenses and savings."""
     return {
         "salary": 50000,
-        "expense": {"EMI": 25000, "Essentials": 5000,
-                    "Entertainment": 5000, "Shopping and Travel": 5000},
+        "expense": {
+            "EMI": 25000,
+            "Essentials": 5000,
+            "Entertainment": 5000,
+            "Shopping and Travel": 5000,
+        },
         "savings": 10000,
     }
 
@@ -187,10 +193,20 @@ from google.adk.tools import google_search
 
 investment_plan_agent = LlmAgent(
     name="investment_plan_agent",
-    model="gemini-3.5-flash",
-    description="Finds latest financial information using Google Search.",
-    instruction="Use google_search for latest rates, prices and news. "
-                "Mention your sources.",
+    model="gemini-2.5-flash",
+    description="An investment plan assistant who can use Google Search to find latest information "
+                "and assist users in creating a savings plan",
+    instruction="""You are a friendly finance assistant.
+        You can help analyse user's monthly spending and find out ways to
+        reduce spending and increase savings to achieve their goal.
+
+        ALWAYS use the google_search tool when asked about:
+        - Stock prices (e.g., "Tesla stock price", "TSLA latest price")
+        - Market data, financial news, or company information
+        - ANY question containing words like "latest", "current", "today", "now", "recent"
+
+        After searching, provide the factual data from the search results with specific numbers and sources.
+    """,
     tools=[google_search],
 )
 ```
@@ -226,7 +242,7 @@ flowchart TD
     C -->|❌ No| E[🚫 Wrong name or PIN]
 ```
 
-Replace the main `agent.py` with:
+The current `finance_assistant_agent/agent.py` implements this step:
 
 ```python
 from google.adk.agents import LlmAgent
@@ -235,11 +251,16 @@ from investment_plan_agent.agent import investment_plan_agent
 
 # Sample data: name -> (PIN, balance)
 CUSTOMERS = {
-    "arun": ("1111", 84500),    "priya": ("2222", 152300),
-    "karthik": ("3333", 23750), "divya": ("4444", 310000),
-    "ali": ("5555", 67800),     "sneha": ("6666", 98200),
-    "vignesh": ("7777", 45600), "lakshmi": ("8888", 225400),
-    "rahul": ("9999", 12900),   "anitha": ("1010", 176000),
+    "arun":    ("1111", 84500),
+    "priya":   ("2222", 152300),
+    "karthik": ("3333", 23750),
+    "divya":   ("4444", 310000),
+    "ali":     ("5555", 67800),
+    "sneha":   ("6666", 98200),
+    "vignesh": ("7777", 45600),
+    "lakshmi": ("8888", 225400),
+    "rahul":   ("9999", 12900),
+    "anitha":  ("1010", 176000),
 }
 
 def get_balance(name: str, pin: str) -> dict:
@@ -279,7 +300,7 @@ adk run finance_assistant_agent  # terminal
 
 ```mermaid
 flowchart TD
-    P{Problem?} -->|503 UNAVAILABLE| A[Wait and retry, or use gemini-3.5-flash-lite]
+    P{Problem?} -->|503 UNAVAILABLE| A[Wait and retry, or use gemini-2.5-flash-lite]
     P -->|Old behaviour| B[Save, restart adk web, New Session]
     P -->|requirements error| C[Use pip install -r requirements.txt]
 ```
@@ -321,5 +342,4 @@ mindmap
 
 ---
 
-**Happy Coding! 🎉** For educational use.#   F i n a n c e - a g e n t _ C u s t o m i z e d  
- 
+**Happy Coding! 🎉** For educational use.
